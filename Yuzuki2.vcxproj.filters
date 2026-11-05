@@ -338,6 +338,15 @@
     <ClInclude Include="headers\system\render_cloud_dx12_system.h">
       <Filter>headers</Filter>
     </ClInclude>
+    <ClInclude Include="headers\system\render_texture_dx12_system.h">
+      <Filter>headers\system</Filter>
+    </ClInclude>
+    <ClInclude Include="headers\component\component_texture_dx12.h">
+      <Filter>headers\component</Filter>
+    </ClInclude>
+    <ClInclude Include="headers\component\component_2d_rect.h">
+      <Filter>headers\component</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="sources\framework.cpp">
@@ -494,6 +503,9 @@
       <Filter>sources</Filter>
     </ClCompile>
     <ClCompile Include="sources\system\render_cloud_dx12_system.cpp">
+      <Filter>sources\system</Filter>
+    </ClCompile>
+    <ClCompile Include="sources\system\render_texture_dx12_system.cpp">
       <Filter>sources\system</Filter>
     </ClCompile>
   </ItemGroup>

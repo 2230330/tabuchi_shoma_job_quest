@@ -7,13 +7,25 @@
 //これは、レジスタの番号とは別物である
 enum RootSignatureSlot :unsigned int
 {
-	kDx12Camera = 0,
-	kDx12PassConstants,
+	k3DCamera = 0,
+	k3DPassConstants,
 	//kDx12Frame,
 	//kDx12Lighting,
-	kDx12TextureTable,
+	k3DTextureTable,
 
-	kDx12RootParameterCount
+	k3DRootParameterCount
+};
+
+enum RootSignature2DSlot :unsigned int
+{
+	//CBVテーブル
+	k2DFrame = 0,
+	k2DPassConstants,
+
+	//SRVテーブル
+	k2DTextureTable,
+
+	k2DRootParameterCount
 };
 
 //ルートシグネチャの数を減らすため、マネージャで管理し、

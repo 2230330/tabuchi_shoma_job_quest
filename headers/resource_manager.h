@@ -37,6 +37,7 @@ public:
         compute_shaders_.clear();
         shader_bytecoodes_.clear();
         dx12_textures_.clear();
+        dx12_texture_srvs_.clear();
     }
 
     // GLTFモデルの読み込み（ロード済みなら共有）
@@ -87,4 +88,7 @@ private:
     //2026/10/21
     //DX12の画像データ保存
     std::unordered_map<std::wstring, Microsoft::WRL::ComPtr<ID3D12Resource>>dx12_textures_;
+    //2026/10/26
+    //SRVディスクリプタの保持
+    std::unordered_map<ID3D12Resource*, D3D12_GPU_DESCRIPTOR_HANDLE>dx12_texture_srvs_;
 };

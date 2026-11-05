@@ -71,6 +71,8 @@ public:
 
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreatePipelineState(
         ID3D12RootSignature* root_signature,
+        D3D12_INPUT_ELEMENT_DESC* input_element_desc,
+        UINT element_array_size,
         D3D12_SHADER_BYTECODE vertex_shader,
         D3D12_SHADER_BYTECODE pixel_shader,
         PipelineKind kind);
@@ -164,6 +166,9 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Fence>dx12_fence_ = nullptr;
 	UINT64 dx12_fence_value_ = 0;
 	HANDLE dx12_fence_event_ = nullptr;
+    //深度バッファの追加
+    Microsoft::WRL::ComPtr<ID3D12Resource>dx12_depth_stencil_buffer_ = nullptr;
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>dx12_dsv_heap_ = nullptr;
 
     float screen_width_  = 0;
     float screen_height_ = 0;

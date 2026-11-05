@@ -369,7 +369,7 @@ ResourceManager::LoadShaderBytecode(const std::wstring& filename)
     return blob;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12Device*device,ID3D12CommandQueue*queue,const std::wstring& filename)
+Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12Device* device, ID3D12CommandQueue* queue, const std::wstring& filename)
 {
     //キャッシュ確認
     auto it = dx12_textures_.find(filename);
@@ -378,7 +378,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12De
         return it->second;
     }
 
-    if (device == nullptr )
+    if (device == nullptr)
     {
         _ASSERT_EXPR(false, L"DX12 device is nullptr");
         return nullptr;
@@ -397,9 +397,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12De
     std::filesystem::path dds_filename(filename);
     dds_filename.replace_extension("dds");
 
-    //========================================================
-    //  DDS かつ Texture3D かどうかを事前に見極める
-    //========================================================
+    //DDS かつ Texture3D かどうかを事前に見極める
     if (std::filesystem::exists(dds_filename))
     {
         //後で実装
@@ -415,6 +413,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12De
     );
     _ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
 
+
     //2dテクスチャの場合
     if (metadata.dimension == DirectX::TEX_DIMENSION_TEXTURE2D)
     {
@@ -429,11 +428,13 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12De
         //画像の幅、高さ、形式からDX12テクスチャを作る
         D3D12_RESOURCE_DESC texture_desc{};
         texture_desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-        texture_desc.Width = metadata.width;
+        texture_desc.Width = static_cast<UINT>(metadata.width);
         texture_desc.Height = static_cast<UINT>(metadata.height);
-        texture_desc.DepthOrArraySize = 1;
+        texture_desc.MipLevels = metadata.mipLevels;
         texture_desc.Format = metadata.format;
+        texture_desc.DepthOrArraySize = 1;
         texture_desc.SampleDesc.Count = 1;
+        texture_desc.SampleDesc.Quality = 0;
         texture_desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
 
         D3D12_HEAP_PROPERTIES default_heap{};
@@ -451,10 +452,6 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12De
             IID_PPV_ARGS(texture.GetAddressOf())
         );
         _ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
-        if(FAILED(hr))
-        {
-            return nullptr;
-        }
 
         //DX12が要求するコピー先の行ピッチとバッファサイズを取得
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
@@ -496,11 +493,6 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceManager::LoadTextureDX12(ID3D12De
             IID_PPV_ARGS(upload_buffer.GetAddressOf())
         );
         _ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
-        if (FAILED(hr))
-        {
-            return nullptr;
-        }
-
 
         //CPU画像をアップロードバッファへコピーする
         void* mapped_data = nullptr;

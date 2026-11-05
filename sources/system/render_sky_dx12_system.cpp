@@ -110,6 +110,8 @@ RenderSkyDX12System::RenderSkyDX12System()
 		{
 			pipeline_state_ = Graphics::Instance().CreatePipelineState(
 				RootSignatureManager::Instance().GetRootSignature3D().Get(),
+				nullptr,//element_desc
+				0,//element_array_size
 				vs_bytecode,
 				ps_bytecode,
 				PipelineKind::Background
@@ -134,7 +136,7 @@ void RenderSkyDX12System::RenderDX12(ID3D12GraphicsCommandList* cmd_list)
 	//ルートシグネチャの設定
 	//cmd_list->SetGraphicsRootSignature(root_signature_.Get());
 	//定数バッファビューの設定
-	cmd_list->SetGraphicsRootConstantBufferView(RootSignatureSlot::kDx12PassConstants, atmosphere_upload_buffer_->GetGPUVirtualAddress());
+	cmd_list->SetGraphicsRootConstantBufferView(RootSignatureSlot::k3DPassConstants, atmosphere_upload_buffer_->GetGPUVirtualAddress());
 
 	//パイプラインステートの設定
 	cmd_list->SetPipelineState(pipeline_state_.Get());

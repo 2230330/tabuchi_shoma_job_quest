@@ -58,6 +58,8 @@ RenderBackSystem::RenderBackSystem()
 
 	pipeline_state_ = Graphics::Instance().CreatePipelineState(
 		RootSignatureManager::Instance().GetRootSignature3D().Get(),
+		nullptr,//element_desc
+		0,//element_array_size
 		vs_bytecode,
 		ps_bytecode,
 		PipelineKind::Background

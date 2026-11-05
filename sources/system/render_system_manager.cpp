@@ -457,7 +457,7 @@ void RenderSystemManager::RenderAllDX12()
     D3D12_GPU_DESCRIPTOR_HANDLE srv_table =
         dx12_sky_srv_heap_->GetGPUDescriptorHandleForHeapStart();
     cmd_list->SetGraphicsRootDescriptorTable(
-        RootSignatureSlot::kDx12TextureTable,
+        RootSignatureSlot::k3DTextureTable,
         srv_table
     );
 

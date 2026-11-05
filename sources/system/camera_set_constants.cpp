@@ -101,7 +101,7 @@ void CameraSetConstants::SetBufferDX12(ID3D12GraphicsCommandList* cmd_list, cons
 
                 
 				cmd_list->SetGraphicsRootConstantBufferView(
-					RootSignatureSlot::kDx12Camera,
+					RootSignatureSlot::k3DCamera,
 					dx12_camera_buffer_->GetGPUVirtualAddress());
 			}
 		});

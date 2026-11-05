@@ -158,7 +158,19 @@ void Graphics::BeginFrameDX12()
     rtv_handle.ptr +=
         static_cast<SIZE_T>(back_buffer_index_) * rtv_descriptor_size_;
 
-    cmd_list_->OMSetRenderTargets(1, &rtv_handle, FALSE, nullptr);
+    // 深度バッファをフレームごとにクリア
+    D3D12_CPU_DESCRIPTOR_HANDLE dsv_handle =
+        dx12_dsv_heap_->GetCPUDescriptorHandleForHeapStart();
+
+    cmd_list_->ClearDepthStencilView(
+        dsv_handle,
+        D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+        1.0f,
+        0,
+        0,
+        nullptr);
+
+    cmd_list_->OMSetRenderTargets(1, &rtv_handle, FALSE, &dsv_handle);
 
     // DX12のビューポートとシザー矩形を設定
     D3D12_VIEWPORT viewport{};
@@ -229,6 +241,8 @@ void Graphics::PresentDX12(UINT sync_interval)
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> Graphics::CreatePipelineState(
     ID3D12RootSignature* root_signature,
+    D3D12_INPUT_ELEMENT_DESC* input_element_desc,
+    UINT element_array_size,
     D3D12_SHADER_BYTECODE vertex_shader,
     D3D12_SHADER_BYTECODE pixel_shader,
     PipelineKind kind)
@@ -246,6 +260,8 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> Graphics::CreatePipelineState(
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
     desc.pRootSignature = root_signature;
+    if (input_element_desc != nullptr)
+        desc.InputLayout = { input_element_desc,element_array_size };
     desc.VS = vertex_shader;
     desc.PS = pixel_shader;
 
@@ -269,16 +285,16 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> Graphics::CreatePipelineState(
     desc.DepthStencilState.StencilWriteMask =
         D3D12_DEFAULT_STENCIL_WRITE_MASK;
 
-	// ステンシル設定（表面）
-	desc.DepthStencilState.FrontFace.StencilFailOp = D3D12_STENCIL_OP_KEEP;
-	desc.DepthStencilState.FrontFace.StencilDepthFailOp = D3D12_STENCIL_OP_KEEP;
-	desc.DepthStencilState.FrontFace.StencilPassOp = D3D12_STENCIL_OP_KEEP;
-	desc.DepthStencilState.FrontFace.StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS;
-	// ステンシル設定（裏面）
-	desc.DepthStencilState.BackFace.StencilFailOp = D3D12_STENCIL_OP_KEEP;
-	desc.DepthStencilState.BackFace.StencilDepthFailOp = D3D12_STENCIL_OP_KEEP;
-	desc.DepthStencilState.BackFace.StencilPassOp = D3D12_STENCIL_OP_KEEP;
-	desc.DepthStencilState.BackFace.StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+    // ステンシル設定（表面）
+    desc.DepthStencilState.FrontFace.StencilFailOp = D3D12_STENCIL_OP_KEEP;
+    desc.DepthStencilState.FrontFace.StencilDepthFailOp = D3D12_STENCIL_OP_KEEP;
+    desc.DepthStencilState.FrontFace.StencilPassOp = D3D12_STENCIL_OP_KEEP;
+    desc.DepthStencilState.FrontFace.StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+    // ステンシル設定（裏面）
+    desc.DepthStencilState.BackFace.StencilFailOp = D3D12_STENCIL_OP_KEEP;
+    desc.DepthStencilState.BackFace.StencilDepthFailOp = D3D12_STENCIL_OP_KEEP;
+    desc.DepthStencilState.BackFace.StencilPassOp = D3D12_STENCIL_OP_KEEP;
+    desc.DepthStencilState.BackFace.StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS;
 
     // ブレンド設定（初期値はブレンドなし）
     auto& blend = desc.BlendState.RenderTarget[0];
@@ -333,10 +349,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> Graphics::CreatePipelineState(
     desc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
     desc.SampleDesc.Count = 1;
 
-    if (desc.DepthStencilState.DepthEnable)
-    {
-        desc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
-    }
+    desc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_state;
 
@@ -357,7 +370,10 @@ void Graphics::SetBackBufferRenderTargetDX12()
     rtv_handle.ptr +=
         static_cast<SIZE_T>(back_buffer_index_) * rtv_descriptor_size_;
 
-	cmd_list_->OMSetRenderTargets(1, &rtv_handle, FALSE, nullptr);
+    D3D12_CPU_DESCRIPTOR_HANDLE dsv_handle =
+        dx12_dsv_heap_->GetCPUDescriptorHandleForHeapStart();
+
+    cmd_list_->OMSetRenderTargets(1, &rtv_handle, FALSE, &dsv_handle);
 }
 
 ID3D12CommandQueue* Graphics::GetDX12CommandQueue()
@@ -698,6 +714,73 @@ void Graphics::InitializeDirectX12()
 
             rtv_handle.ptr += rtv_descriptor_size_;
         }
+    }
+    // 深度ステンシルバッファの生成
+    {
+        // 深度ステンシル用ディスクリプタヒープ
+        D3D12_DESCRIPTOR_HEAP_DESC dsv_heap_desc{};
+        dsv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+        dsv_heap_desc.NumDescriptors = 1;
+        dsv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+        dsv_heap_desc.NodeMask = 0;
+
+        hr = dx12_device_->CreateDescriptorHeap(
+            &dsv_heap_desc,
+            IID_PPV_ARGS(dx12_dsv_heap_.GetAddressOf()));
+
+        _ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
+
+        // 深度ステンシルバッファのリソース設定
+        D3D12_RESOURCE_DESC depth_desc{};
+        depth_desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+        depth_desc.Alignment = 0;
+        depth_desc.Width = static_cast<UINT64>(screen_width_);
+        depth_desc.Height = static_cast<UINT>(screen_height_);
+        depth_desc.DepthOrArraySize = 1;
+        depth_desc.MipLevels = 1;
+        depth_desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+        depth_desc.SampleDesc.Count = 1;
+        depth_desc.SampleDesc.Quality = 0;
+        depth_desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+        depth_desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+
+        // デフォルトヒープ
+        D3D12_HEAP_PROPERTIES heap_props{};
+        heap_props.Type = D3D12_HEAP_TYPE_DEFAULT;
+        heap_props.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+        heap_props.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+        heap_props.CreationNodeMask = 1;
+        heap_props.VisibleNodeMask = 1;
+
+        // 初期状態とクリア値
+        D3D12_CLEAR_VALUE clear_value{};
+        clear_value.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+        clear_value.DepthStencil.Depth = 1.0f;
+        clear_value.DepthStencil.Stencil = 0;
+
+        // 深度ステンシルリソースの生成
+        hr = dx12_device_->CreateCommittedResource(
+            &heap_props,
+            D3D12_HEAP_FLAG_NONE,
+            &depth_desc,
+            D3D12_RESOURCE_STATE_DEPTH_WRITE,
+            &clear_value,
+            IID_PPV_ARGS(
+                dx12_depth_stencil_buffer_.GetAddressOf()));
+
+        _ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
+
+        // 深度ステンシルビューの生成
+        D3D12_DEPTH_STENCIL_VIEW_DESC dsv_desc{};
+        dsv_desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+        dsv_desc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+        dsv_desc.Flags = D3D12_DSV_FLAG_NONE;
+        dsv_desc.Texture2D.MipSlice = 0;
+
+        dx12_device_->CreateDepthStencilView(
+            dx12_depth_stencil_buffer_.Get(),
+            &dsv_desc,
+            dx12_dsv_heap_->GetCPUDescriptorHandleForHeapStart());
     }
 
 }

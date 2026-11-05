@@ -33,6 +33,8 @@
 #include "component_fog.h"
 #include "component_golden_spiral.h"
 #include "component_animation.h"
+#include "component_2d_rect.h"
+#include "component_texture_dx12.h"
 
 #include "../job_system.h"
 
@@ -277,6 +279,8 @@ public:
         Remove<ComponentFog>(entity_id);
         Remove<ComponentGoldenSpiral>(entity_id);
         Remove<ComponentAnimation>(entity_id);
+        Remove<Component2DRect>(entity_id);
+        Remove<ComponentTextureDX12>(entity_id);
     }
 
     void ClearAll()
@@ -305,6 +309,8 @@ public:
         fogs_.Clear();
         golden_spiral_.Clear();
         animations_.Clear();
+		rects_.Clear();
+		texture_dx12s_.Clear();
     }
 
 private:
@@ -332,6 +338,8 @@ private:
     ComponentStorage<ComponentFog> fogs_;
     ComponentStorage<ComponentGoldenSpiral>golden_spiral_;
     ComponentStorage<ComponentAnimation>animations_;
+    ComponentStorage<Component2DRect>rects_;
+    ComponentStorage<ComponentTextureDX12>texture_dx12s_;
 };
 
 
@@ -377,5 +385,8 @@ DEFINE_COMPONENT_STORAGE(ComponentDynamic, dynamics_)
 DEFINE_COMPONENT_STORAGE(ComponentFog, fogs_)
 DEFINE_COMPONENT_STORAGE(ComponentGoldenSpiral, golden_spiral_)
 DEFINE_COMPONENT_STORAGE(ComponentAnimation, animations_)
+DEFINE_COMPONENT_STORAGE(Component2DRect, rects_)
+DEFINE_COMPONENT_STORAGE(ComponentTextureDX12, texture_dx12s_)
+
 
 #undef DEFINE_COMPONENT_STORAGE

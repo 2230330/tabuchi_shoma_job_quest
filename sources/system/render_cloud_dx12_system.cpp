@@ -75,6 +75,8 @@ RenderCloudDX12System::RenderCloudDX12System()
 		{
 			pipeline_state_ = Graphics::Instance().CreatePipelineState(
 				RootSignatureManager::Instance().GetRootSignature3D().Get(),
+				nullptr,//element_desc
+				0,//element_array_size
 				vs_bytecode,
 				ps_bytecode,
 				PipelineKind::Background
@@ -110,7 +112,7 @@ void RenderCloudDX12System::RenderDX12(ID3D12GraphicsCommandList* cmd_list)
 
 	//定数バッファビューの設定
 	cmd_list->SetGraphicsRootConstantBufferView(
-		RootSignatureSlot::kDx12PassConstants,
+		RootSignatureSlot::k3DPassConstants,
 		cloud_raymarching_constant_buffer_->GetGPUVirtualAddress()
 	);
 
