@@ -16,7 +16,7 @@ class Scene;
 const long kScreenWidth{ /*1920*/1280 };
 const long kScreenHeight{ /*1080*/720 };
 const bool kFullScreen{ false };
-const LPCWSTR kApplicationName{ L"ecc_tabuchi" };
+const LPCWSTR kApplicationName{ L"RealTimeRenderingDemo" };
 
 class Framework
 {
