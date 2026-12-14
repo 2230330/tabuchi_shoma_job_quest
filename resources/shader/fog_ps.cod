@@ -113,7 +113,7 @@
 // SV_TARGET                0   xyzw        0   TARGET   float   xyzw
 //
 ps_5_0
-dcl_globalFlags refactoringAllowed | skipOptimization
+dcl_globalFlags refactoringAllowed
 dcl_immediateConstantBuffer { { 1.000000, 0, 0, 0},
                               { 0, 1.000000, 0, 0},
                               { 0, 0, 1.000000, 0},
@@ -134,669 +134,241 @@ dcl_resource_texture2d (float,float,float,float) t12
 dcl_input_ps_siv linear noperspective v0.xy, position
 dcl_input_ps linear v1.xy
 dcl_output o0.xyzw
-dcl_temps 10
-//
-// Initial variable locations:
-//   v0.x <- pin.position.x; v0.y <- pin.position.y; v0.z <- pin.position.z; v0.w <- pin.position.w; 
-//   v1.x <- pin.texcoord.x; v1.y <- pin.texcoord.y; 
-//   o0.x <- <main return value>.x; o0.y <- <main return value>.y; o0.z <- <main return value>.z; o0.w <- <main return value>.w
-//
-#line 8 "C:\Users\田渕　暁真\Desktop\job_quest\project\shaderes\shading_functions.hlsli"
-mov r0.x, l(3.141593)  // r0.x <- PI
-
-#line 28 "C:\Users\田渕　暁真\Desktop\job_quest\project\shaderes\fog_ps.hlsl"
-mov r0.y, l(0.100000)  // r0.y <- time_offset
-
-#line 106
-mul r0.z, v1.x, l(2.000000)
-mov r0.w, l(-1.000000)
-add r0.z, r0.w, r0.z  // r0.z <- ndc.x
-mul r0.w, v1.y, l(2.000000)
-mov r0.w, -r0.w
-add r0.w, r0.w, l(1.000000)  // r0.w <- ndc.y
-mov r1.xy, l(0,1.000000,0,0)  // r1.x <- ndc.z; r1.y <- ndc.w
-
-#line 107
-mul r2.xyzw, r0.zzzz, cb7[23].xyzw
-mul r3.xyzw, r0.wwww, cb7[24].xyzw
-add r2.xyzw, r2.xyzw, r3.xyzw
-mul r3.xyzw, r1.xxxx, cb7[25].xyzw
-add r2.xyzw, r2.xyzw, r3.xyzw
-mul r1.xyzw, r1.yyyy, cb7[26].xyzw
-add r1.xyzw, r1.xyzw, r2.xyzw  // r1.x <- pos.x; r1.y <- pos.y; r1.z <- pos.z; r1.w <- pos.w
-
-#line 108
-div r1.xyz, r1.xyzx, r1.wwww
-
-#line 109
-mov r2.xyz, -cb7[0].xyzx
-add r1.xyz, r1.xyzx, r2.xyzx
-dp3 r0.z, r1.xyzx, r1.xyzx
-rsq r0.z, r0.z
-mul r1.xyz, r0.zzzz, r1.xyzx  // r1.x <- ray_dir.x; r1.y <- ray_dir.y; r1.z <- ray_dir.z
-
-#line 111
-nop 
-mov r0.zw, v1.xxxy
-
-#line 36
-mov r2.xy, cb6[1].zwzz  // r2.x <- object_resolution.x; r2.y <- object_resolution.y
-
-#line 37
-mov r1.w, l(0)  // r1.w <- d
-
-#line 38
-div r2.xy, l(1.000000, 1.000000, 0.000000, 0.000000), r2.xyxx  // r2.x <- texel.x; r2.y <- texel.y
-
-#line 40
-mov r2.z, l(-1)  // r2.z <- x
-mov r3.w, r1.w  // r3.w <- d
-mov r2.w, r2.z  // r2.w <- x
+dcl_temps 9
+div r0.xy, l(1.000000, 1.000000, 1.000000, 1.000000), cb6[1].zwzz
+mov r0.zw, l(0,0,-1,0)
 loop 
-  ige r4.x, l(1), r2.w
-  breakc_z r4.x
-
-#line 43
-  mov r4.x, l(-1)  // r4.x <- y
-  mov r4.y, r3.w  // r4.y <- d
-  mov r4.z, r4.x  // r4.z <- y
+  ilt r1.x, l(1), r0.z
+  breakc_nz r1.x
+  itof r1.x, r0.z
+  mov r1.z, r0.w
+  mov r1.w, l(-1)
   loop 
-    ige r4.w, l(1), r4.z
-    breakc_z r4.w
-
-#line 45
-    itof r5.x, r2.w
-    itof r5.y, r4.z
-    mul r5.xy, r2.xyxx, r5.xyxx  // r5.x <- offset.x; r5.y <- offset.y
-
-#line 46
-    add r5.xy, r0.zwzz, r5.xyxx
-    sample_indexable(texture2d)(float,float,float,float) r4.w, r5.xyxx, t0.yzwx, s1
-    mov r4.w, r4.w  // r4.w <- sample
-
-#line 49
-    max r4.w, r4.w, r4.y  // r4.w <- d
-
-#line 50
-    ge r5.x, r4.w, l(1.000000)
-    if_nz r5.x
-
-#line 52
-      mov r4.y, r4.w  // r4.y <- d
+    ilt r2.x, l(1), r1.w
+    breakc_nz r2.x
+    itof r1.y, r1.w
+    mad r2.xy, r1.xyxx, r0.xyxx, v1.xyxx
+    sample_indexable(texture2d)(float,float,float,float) r1.y, r2.xyxx, t0.yxzw, s1
+    max r1.y, r1.y, r1.z
+    ge r2.x, r1.y, l(1.000000)
+    if_nz r2.x
+      mov r1.z, r1.y
       break 
-
-#line 53
-    endif   // r4.w <- d
-
-#line 43
-    iadd r4.z, r4.z, l(1)
-
-#line 54
-    mov r4.y, r4.w  // r4.y <- d
+    endif 
+    iadd r1.w, r1.w, l(1)
+    mov r1.zw, r1.yyyw
   endloop 
-
-#line 56
-  ge r4.x, r4.y, l(1.000000)
-  if_nz r4.x
-    mov r3.w, r4.y  // r3.w <- d
-
-#line 57
+  ge r1.x, r1.z, l(1.000000)
+  if_nz r1.x
+    mov r0.w, r1.z
     break 
-  endif   // r4.y <- d
-
-#line 40
-  iadd r2.w, r2.w, l(1)
-
-#line 58
-  mov r3.w, r4.y  // r3.w <- d
+  endif 
+  iadd r0.z, r0.z, l(1)
+  mov r0.w, r1.z
 endloop 
-
-#line 60
-mov r3.w, r3.w  // r3.w <- <SampleObjectDepth return value>
-
-#line 111
-mov r3.w, r3.w  // r3.w <- object_depth
-
-#line 115
-ge r0.z, l(0.000000), cb6[0].y
-if_nz r0.z
-
-#line 116
+ge r0.x, l(0.000000), cb6[0].y
+if_nz r0.x
   mov o0.xyzw, l(0,1.000000,0,0)
   ret 
 endif 
-
-#line 117
-itof r0.z, cb6[0].x
-div r0.z, cb6[0].y, r0.z  // r0.z <- step_length
-
-#line 119
-mov r2.xyz, cb7[0].xyzx  // r2.x <- ray_start.x; r2.y <- ray_start.y; r2.z <- ray_start.z
-
-#line 121
-mul r4.xyz, r1.xyzx, cb6[0].yyyy
-add r4.xyz, r4.xyzx, cb7[0].xyzx  // r4.x <- obj_pos.x; r4.y <- obj_pos.y; r4.z <- obj_pos.z
-
-#line 122
-lt r0.w, r3.w, l(1.000000)
-if_nz r0.w
-
-#line 125
-  mul r0.w, r3.w, cb7[2].y
-  mul r5.xyz, r0.wwww, r1.xyzx
-  add r4.xyz, r5.xyzx, cb7[0].xyzx
-
-#line 127
-endif 
-
-#line 128
-mov r5.xyz, -r2.xyzx
-add r4.xyz, r4.xyzx, r5.xyzx
-dp3 r0.w, r4.xyzx, r4.xyzx
-sqrt r0.w, r0.w  // r0.w <- obj_dis
-
-#line 129
-mul r4.xyz, r0.zzzz, r1.xyzx  // r4.x <- ray_step.x; r4.y <- ray_step.y; r4.z <- ray_step.z
-
-#line 138
-itof r1.w, l(4)
-mul r2.w, r1.w, v0.y
-mov r4.w, -r2.w
-ge r2.w, r2.w, r4.w
-mov r4.w, -r1.w
-movc r1.w, r2.w, r1.w, r4.w
-div r2.w, l(1.000000, 1.000000, 1.000000, 1.000000), r1.w
-mul r2.w, r2.w, v0.y
-frc r2.w, r2.w
-mul r1.w, r1.w, r2.w
-ftou r1.w, r1.w
-itof r2.w, l(4)
-mul r4.w, r2.w, v0.x
-mov r5.x, -r4.w
-ge r4.w, r4.w, r5.x
-mov r5.x, -r2.w
-movc r2.w, r4.w, r2.w, r5.x
-div r4.w, l(1.000000, 1.000000, 1.000000, 1.000000), r2.w
-mul r4.w, r4.w, v0.x
-frc r4.w, r4.w
-mul r2.w, r2.w, r4.w
-ftou r2.w, r2.w
-dp4 r5.x, l(0.000000, 0.750000, 0.187500, 0.937500), icb[r2.w + 0].xyzw
-dp4 r5.y, l(0.500000, 0.250000, 0.687500, 0.437500), icb[r2.w + 0].xyzw
-dp4 r5.z, l(0.125000, 0.875000, 0.062500, 0.812500), icb[r2.w + 0].xyzw
-dp4 r5.w, l(0.625000, 0.375000, 0.562500, 0.312500), icb[r2.w + 0].xyzw
-dp4 r1.w, r5.xyzw, icb[r1.w + 0].xyzw  // r1.w <- dither_value
-
-#line 141
-mul r5.xyz, r1.wwww, r4.xyzx
-add r2.xyz, r2.xyzx, r5.xyzx  // r2.x <- ray_current.x; r2.y <- ray_current.y; r2.z <- ray_current.z
-
-#line 143
-mul r1.w, r0.z, r1.w  // r1.w <- step_current
-
-#line 147
-mov r5.xyz, -cb4[14].xyzx
-dp3 r2.w, r5.xyzx, r5.xyzx
-rsq r2.w, r2.w
-mul r5.xyz, r2.wwww, r5.xyzx
-dp3 r1.x, r1.xyzx, r5.xyzx
-max r1.x, r1.x, l(0.000000)
-min r1.x, r1.x, l(1.000000)  // r1.x <- cos_theta
-
-#line 149
-nop 
-mov r1.x, r1.x
-mov r1.y, l(0.400000)
-
-#line 65
-mul r1.z, r1.y, r1.y  // r1.z <- g2
-
-#line 66
-mov r2.w, -r1.z
-add r2.w, r2.w, l(1.000000)
-add r1.z, r1.z, l(1.000000)
-mul r1.y, r1.y, l(2.000000)
-mul r1.x, r1.x, r1.y
-mov r1.x, -r1.x
-add r1.x, r1.x, r1.z
-log r1.x, r1.x
-mul r1.x, r1.x, l(1.500000)
-exp r1.x, r1.x
-mul r1.x, r1.x, l(4.000000)
-mul r0.x, r0.x, r1.x
-div r0.x, r2.w, r0.x  // r0.x <- <MiePhase return value>
-
-#line 149
-mov r0.x, r0.x  // r0.x <- phase
-
-#line 151
-mul r0.x, r0.x, l(4.000000)
-
-#line 154
-max r0.x, r0.x, l(0.000000)
-min r0.x, r0.x, l(1.000000)  // r0.x <- phase
-
-#line 155
-mov r1.x, l(1.000000)  // r1.x <- transmittance
-
-#line 156
-mov r1.y, l(0)  // r1.y <- scattering
-
-#line 160
-lt r1.z, cb6[1].x, r2.y
-if_nz r1.z
-
-#line 162
-  lt r1.z, l(0.000000), r4.y
-  if_nz r1.z
-
-#line 164
-    itof o0.z, l(0)  // o0.z <- <main return value>.z
-    mov o0.x, r1.y  // o0.x <- <main return value>.x
-    mov o0.y, r1.x  // o0.y <- <main return value>.y
-    mov o0.w, r3.w  // o0.w <- <main return value>.w
+mad r0.x, v1.x, l(2.000000), l(-1.000000)
+mad r0.y, -v1.y, l(2.000000), l(1.000000)
+mul r1.xyzw, r0.yyyy, cb7[24].xyzw
+mad r1.xyzw, r0.xxxx, cb7[23].xyzw, r1.xyzw
+add r1.xyzw, r1.xyzw, cb7[26].xyzw
+div r0.xyz, r1.xyzx, r1.wwww
+add r0.xyz, r0.xyzx, -cb7[0].xyzx
+dp3 r1.x, r0.xyzx, r0.xyzx
+rsq r1.x, r1.x
+mul r0.xyz, r0.xyzx, r1.xxxx
+itof r1.x, cb6[0].x
+div r1.x, cb6[0].y, r1.x
+mul r1.yzw, r0.xxyz, r1.xxxx
+mul r2.xyzw, v0.yyxx, l(4.000000, 4.000000, 4.000000, 4.000000)
+ge r2.xyzw, r2.xyzw, -r2.yyww
+movc r2.xyzw, r2.xyzw, l(4.000000,0.250000,4.000000,0.250000), l(-4.000000,-0.250000,-4.000000,-0.250000)
+mul r2.yw, r2.yyyw, v0.yyyx
+frc r2.yw, r2.yyyw
+mul r2.xy, r2.ywyy, r2.xzxx
+ftou r2.xy, r2.xyxx
+dp3 r3.x, l(0.750000, 0.187500, 0.937500, 0.000000), icb[r2.y + 0].yzwy
+dp4 r3.y, l(0.500000, 0.250000, 0.687500, 0.437500), icb[r2.y + 0].xyzw
+dp4 r3.z, l(0.125000, 0.875000, 0.062500, 0.812500), icb[r2.y + 0].xyzw
+dp4 r3.w, l(0.625000, 0.375000, 0.562500, 0.312500), icb[r2.y + 0].xyzw
+dp4 r2.x, r3.xyzw, icb[r2.x + 0].xyzw
+mad r2.yzw, r1.yyzw, r2.xxxx, cb7[0].xxyz
+lt r1.y, cb6[1].x, r2.z
+if_nz r1.y
+  lt r1.y, l(0.000000), r1.z
+  if_nz r1.y
+    mov o0.xyz, l(0,1.000000,0,0)
+    mov o0.w, r0.w
     ret 
-
-#line 165
   endif 
-
-#line 166
 endif 
-
-#line 172
-mov r5.xyz, -cb4[14].xyzx
-dp3 r1.z, l(0.000000, 1.000000, 0.000000, 0.000000), r5.xyzx  // r1.z <- shadow_angle
-
-#line 177
-mov r2.w, l(0)  // r2.w <- i
-mov r5.yz, r2.xxzx  // r5.y <- ray_current.x; r5.z <- ray_current.z
-mov r4.w, cb6[3].x  // r4.w <- use_noise
-mov r5.w, cb4[4].x  // r5.w <- use_shadow
-mov r5.x, r2.y  // r5.x <- ray_current.y
-mov r6.x, r1.w  // r6.x <- step_current
-mov r3.y, r1.x  // r3.y <- transmittance
-mov r3.x, r1.y  // r3.x <- scattering
-mov r6.y, r2.w  // r6.y <- i
+mad r3.xyz, r0.xyzx, cb6[0].yyyy, cb7[0].xyzx
+lt r1.y, r0.w, l(1.000000)
+mul r1.w, r0.w, cb7[2].y
+mad r4.xyz, r0.xyzx, r1.wwww, cb7[0].xyzx
+movc r3.xyz, r1.yyyy, r4.xyzx, r3.xyzx
+add r3.xyz, r3.xyzx, -cb7[0].xyzx
+dp3 r1.y, r3.xyzx, r3.xyzx
+sqrt r1.y, r1.y
+mul r1.w, r1.x, r2.x
+dp3 r2.x, -cb4[14].xyzx, -cb4[14].xyzx
+rsq r2.x, r2.x
+mul r3.xyz, r2.xxxx, -cb4[14].xyzx
+dp3_sat r2.x, r0.xyzx, r3.xyzx
+mad r2.x, -r2.x, l(0.800000), l(1.160000)
+log r2.x, r2.x
+mul r2.x, r2.x, l(1.500000)
+exp r2.x, r2.x
+mul r2.x, r2.x, l(12.566371)
+div r2.x, l(0.840000), r2.x
+mul r2.x, r2.x, l(4.000000)
+min r2.x, r2.x, l(1.000000)
+mul r3.x, cb1[0].z, l(0.100000)
+lt r3.y, l(0.000000), -cb4[14].y
+lt r1.z, l(0.000000), r1.z
+mad r2.x, r2.x, l(0.500000), l(1.000000)
+mov r3.z, cb6[3].x
+mov r3.w, cb4[4].x
+mov r4.xyz, r2.yzwy
+mov r4.w, r1.w
+mov r5.xyz, l(1.000000,0,0,0)
 loop 
-  ilt r6.z, r6.y, cb6[0].x
-  breakc_z r6.z
-
-#line 179
-  mov r6.z, l(-1)  // r6.z <- hit
-
-#line 181
-  mov r6.w, cb6[0].w  // r6.w <- density
-
-#line 182
-  ine r7.x, l(0, 0, 0, 0), r4.w
-  if_nz r7.x
-
-#line 184
-    nop 
-    mov r7.xz, r5.yyzy
-    mov r7.y, r5.x
-
-#line 88
-    nop 
-    mov r7.xyz, r7.xyzx
-
-#line 72
-    mul r7.xyz, r7.xyzx, cb6[0].zzzz
-    mul r7.w, r0.y, cb1[0].z
-    add r7.xyz, r7.wwww, r7.xyzx  // r7.x <- p.x; r7.y <- p.y; r7.z <- p.z
-
-#line 74
-    sample_l_indexable(texture3d)(float,float,float,float) r7.x, r7.xyzx, t1.xyzw, s2, l(0.000000)  // r7.x <- n.x
-
-#line 80
-    mov r7.x, r7.x  // r7.x <- perlin_worley
-
-#line 82
-    mul r7.x, r7.x, r7.x  // r7.x <- fog_shape
-
-#line 84
-    max r7.x, r7.x, l(0.000000)
-    min r7.x, r7.x, l(1.000000)  // r7.x <- <SampleFogNoiseAdvanced return value>
-
-#line 88
-    mov r7.x, r7.x  // r7.x <- noise
-
-#line 90
-    mul r6.w, r7.x, cb6[0].w  // r6.w <- <SampleFogDensity return value>
-
-#line 184
-    mov r6.w, r6.w  // r6.w <- density
-
-#line 186
+  ige r5.w, r5.z, cb6[0].x
+  breakc_nz r5.w
+  if_nz r3.z
+    mad r6.xyz, r4.xyzx, cb6[0].zzzz, r3.xxxx
+    sample_l_indexable(texture3d)(float,float,float,float) r5.w, r6.xyzx, t1.yzwx, s2, l(0.000000)
+    mul r5.w, r5.w, r5.w
+    min r5.w, r5.w, l(1.000000)
+    mul r5.w, r5.w, cb6[0].w
+  else 
+    mov r5.w, cb6[0].w
   endif 
-
-#line 187
-  nop 
-  mov r5.x, r5.x
-
-#line 97
-  div r7.x, r5.x, cb6[1].x
-  mov r7.x, -r7.x
-  add r7.x, r7.x, l(1.000000)
-  max r7.x, r7.x, l(0.000000)
-  min r7.x, r7.x, l(1.000000)  // r7.x <- height_factor
-
-#line 98
-  mul r7.x, r7.x, r7.x  // r7.x <- <HeightFactor return value>
-
-#line 187
-  mul r6.w, r6.w, r7.x
-
-#line 193
-  ge r7.x, r6.x, r0.w
-  if_nz r7.x
-
-#line 194
+  ge r6.x, r4.w, r1.y
+  if_nz r6.x
     break 
   endif 
-
-#line 197
-  lt r7.x, cb6[1].x, r5.x
-  if_nz r7.x
-
-#line 200
-    lt r7.x, l(0.000000), r4.y
-    if_nz r7.x
-
-#line 202
+  lt r6.x, cb6[1].x, r4.y
+  if_nz r6.x
+    if_nz r1.z
       break 
-
-#line 203
     endif 
-
-#line 205
-    add r5.xyz, r4.yxzy, r5.xyzx
-
-#line 206
-    add r6.x, r0.z, r6.x
-
-#line 207
-    iadd r6.y, r6.y, l(1)
+    mad r6.xyz, r0.xzyx, r1.xxxx, r4.xzyx
+    add r6.w, r1.x, r4.w
+    iadd r7.x, r5.z, l(1)
+    mov r4.xyzw, r6.xzyw
+    mov r5.z, r7.x
     continue 
-
-#line 208
   endif 
-
-#line 211
-  ilt r7.x, l(0), r5.w
-  lt r7.y, l(0.000000), r1.z
-  and r7.x, r7.y, r7.x
-  if_nz r7.x
-
-#line 219
-    mul r7.xyzw, r5.yyyy, cb8[0].xyzw
-    mul r8.xyzw, r5.xxxx, cb8[1].xyzw
-    add r7.xyzw, r7.xyzw, r8.xyzw
-    mul r8.xyzw, r5.zzzz, cb8[2].xyzw
-    add r7.xyzw, r7.xyzw, r8.xyzw
-    mul r8.xyzw, cb8[3].xyzw, l(1.000000, 1.000000, 1.000000, 1.000000)
-    add r7.xyzw, r7.xyzw, r8.xyzw  // r7.x <- wvpPos.x; r7.y <- wvpPos.y; r7.z <- wvpPos.z; r7.w <- wvpPos.w
-
-#line 221
-    div r7.xyz, r7.zxyz, r7.wwww  // r7.x <- wvpPos.z; r7.y <- wvpPos.x; r7.z <- wvpPos.y
-
-#line 222
-    mov r7.w, -r7.z  // r7.w <- wvpPos.y
-
-#line 223
-    mul r7.yz, r7.yywy, l(0.000000, 0.500000, 0.500000, 0.000000)
-    add r7.yz, r7.yyzy, l(0.000000, 0.500000, 0.500000, 0.000000)  // r7.y <- wvpPos.x; r7.z <- wvpPos.y
-
-#line 224
-    mov r7.yz, r7.yyzy  // r7.y <- shadow_texcoord.x; r7.z <- shadow_texcoord.y
-    mov r7.x, r7.x  // r7.x <- shadow_texcoord.z
-
-#line 227
-    itof r7.w, l(0)
-    ge r7.w, r7.x, r7.w
-    itof r8.x, l(1)
-    ge r8.x, r8.x, r7.x
-    and r7.w, r7.w, r8.x
-    itof r8.x, l(0)
-    ge r8.x, r7.y, r8.x
-    and r7.w, r7.w, r8.x
-    itof r8.x, l(1)
-    ge r8.x, r8.x, r7.y
-    and r7.w, r7.w, r8.x
-    itof r8.x, l(0)
-    ge r8.x, r7.z, r8.x
-    and r7.w, r7.w, r8.x
-    itof r8.x, l(1)
-    ge r8.x, r8.x, r7.z
-    and r7.w, r7.w, r8.x
-    if_nz r7.w
-
-#line 231
-      sample_indexable(texture2d)(float,float,float,float) r7.y, r7.yzyy, t10.yxzw, s6  // r7.y <- depth
-
-#line 234
-      mov r7.y, -r7.y
-      add r7.x, r7.y, r7.x
-      lt r7.x, cb4[4].z, r7.x
-      not r6.z, r7.x
-
-#line 239
-    endif 
-
-#line 213
-    not r7.x, r7.w
-    not r7.x, r7.x
-    or r7.x, r7.w, r7.x
-    if_z r7.x
-
-#line 217
-      if_z r7.x
-
-#line 219
-        mul r8.xyzw, r5.yyyy, cb8[4].xyzw
-        mul r9.xyzw, r5.xxxx, cb8[5].xyzw
-        add r8.xyzw, r8.xyzw, r9.xyzw
-        mul r9.xyzw, r5.zzzz, cb8[6].xyzw
-        add r8.xyzw, r8.xyzw, r9.xyzw
-        mul r9.xyzw, cb8[7].xyzw, l(1.000000, 1.000000, 1.000000, 1.000000)
-        add r8.xyzw, r8.xyzw, r9.xyzw  // r8.x <- wvpPos.x; r8.y <- wvpPos.y; r8.z <- wvpPos.z; r8.w <- wvpPos.w
-
-#line 221
-        div r8.xyz, r8.zxyz, r8.wwww  // r8.x <- wvpPos.z; r8.y <- wvpPos.x; r8.z <- wvpPos.y
-
-#line 222
-        mov r8.w, -r8.z  // r8.w <- wvpPos.y
-
-#line 223
-        mul r7.yz, r8.yywy, l(0.000000, 0.500000, 0.500000, 0.000000)
-        add r7.yz, r7.yyzy, l(0.000000, 0.500000, 0.500000, 0.000000)  // r7.y <- wvpPos.x; r7.z <- wvpPos.y
-
-#line 224
-        mov r7.yz, r7.yyzy  // r7.y <- shadow_texcoord.x; r7.z <- shadow_texcoord.y
-        mov r8.x, r8.x  // r8.x <- shadow_texcoord.z
-
-#line 227
-        itof r7.w, l(0)
-        ge r7.w, r8.x, r7.w
-        itof r8.y, l(1)
-        ge r8.y, r8.y, r8.x
-        and r7.w, r7.w, r8.y
-        itof r8.y, l(0)
-        ge r8.y, r7.y, r8.y
-        and r7.w, r7.w, r8.y
-        itof r8.y, l(1)
-        ge r8.y, r8.y, r7.y
-        and r7.w, r7.w, r8.y
-        itof r8.y, l(0)
-        ge r8.y, r7.z, r8.y
-        and r7.w, r7.w, r8.y
-        itof r8.y, l(1)
-        ge r8.y, r8.y, r7.z
-        and r7.w, r7.w, r8.y
-        if_nz r7.w
-
-#line 231
-          sample_indexable(texture2d)(float,float,float,float) r7.y, r7.yzyy, t11.yxzw, s6  // r7.y <- depth
-
-#line 234
-          mov r7.y, -r7.y
-          add r7.y, r7.y, r8.x
-          lt r7.y, cb4[4].z, r7.y
-          if_nz r7.y
-
-#line 236
-            mov r6.z, l(0)
-
-#line 237
-          endif 
-
-#line 239
-        endif 
-      else 
-        mov r7.w, l(-1)
-      endif 
-      or r7.x, r7.x, r7.w
-
-#line 213
-      not r7.y, r7.x
-      not r7.y, r7.y
-      or r7.x, r7.x, r7.y
-
-#line 240
+  mov r6.xyz, r4.xyzx
+  div r6.w, r4.y, cb6[1].x
+  add_sat r6.w, -r6.w, l(1.000000)
+  mul r6.w, r6.w, r6.w
+  mul r5.w, r5.w, r6.w
+  ilt r6.w, l(0), r3.w
+  and r6.w, r3.y, r6.w
+  if_nz r6.w
+    mul r7.xyzw, r6.yyyy, cb8[1].xyzw
+    mad r7.xyzw, r6.xxxx, cb8[0].xyzw, r7.xyzw
+    mad r7.xyzw, r6.zzzz, cb8[2].xyzw, r7.xyzw
+    add r7.xyzw, r7.xyzw, cb8[3].xyzw
+    div r7.xyz, r7.xyzx, r7.wwww
+    mad r7.xy, r7.xyxx, l(0.500000, -0.500000, 0.000000, 0.000000), l(0.500000, 0.500000, 0.000000, 0.000000)
+    ge r6.w, r7.z, l(0.000000)
+    ge r7.w, l(1.000000), r7.z
+    and r6.w, r6.w, r7.w
+    ge r8.xy, r7.xyxx, l(0.000000, 0.000000, 0.000000, 0.000000)
+    and r6.w, r6.w, r8.x
+    ge r8.xz, l(1.000000, 0.000000, 1.000000, 0.000000), r7.xxyx
+    and r6.w, r6.w, r8.x
+    and r6.w, r8.y, r6.w
+    and r6.w, r8.z, r6.w
+    if_nz r6.w
+      sample_indexable(texture2d)(float,float,float,float) r7.x, r7.xyxx, t10.xyzw, s6
+      add r7.x, -r7.x, r7.z
+      ge r7.x, cb4[4].z, r7.x
     else 
       mov r7.x, l(-1)
     endif 
-
-#line 213
-    if_z r7.x
-
-#line 219
-      mul r7.xyzw, r5.yyyy, cb8[8].xyzw
-      mul r8.xyzw, r5.xxxx, cb8[9].xyzw
-      add r7.xyzw, r7.xyzw, r8.xyzw
-      mul r8.xyzw, r5.zzzz, cb8[10].xyzw
-      add r7.xyzw, r7.xyzw, r8.xyzw
-      mul r8.xyzw, cb8[11].xyzw, l(1.000000, 1.000000, 1.000000, 1.000000)
-      add r7.xyzw, r7.xyzw, r8.xyzw  // r7.x <- wvpPos.x; r7.y <- wvpPos.y; r7.z <- wvpPos.z; r7.w <- wvpPos.w
-
-#line 221
-      div r7.xyz, r7.zxyz, r7.wwww  // r7.x <- wvpPos.z; r7.y <- wvpPos.x; r7.z <- wvpPos.y
-
-#line 222
-      mov r7.w, -r7.z  // r7.w <- wvpPos.y
-
-#line 223
-      mul r7.yz, r7.yywy, l(0.000000, 0.500000, 0.500000, 0.000000)
-      add r7.yz, r7.yyzy, l(0.000000, 0.500000, 0.500000, 0.000000)  // r7.y <- wvpPos.x; r7.z <- wvpPos.y
-
-#line 224
-      mov r7.yz, r7.yyzy  // r7.y <- shadow_texcoord.x; r7.z <- shadow_texcoord.y
-      mov r7.x, r7.x  // r7.x <- shadow_texcoord.z
-
-#line 227
-      itof r7.w, l(0)
-      ge r7.w, r7.x, r7.w
-      itof r8.x, l(1)
-      ge r8.x, r8.x, r7.x
-      and r7.w, r7.w, r8.x
-      itof r8.x, l(0)
-      ge r8.x, r7.y, r8.x
-      and r7.w, r7.w, r8.x
-      itof r8.x, l(1)
-      ge r8.x, r8.x, r7.y
-      and r7.w, r7.w, r8.x
-      itof r8.x, l(0)
-      ge r8.x, r7.z, r8.x
-      and r7.w, r7.w, r8.x
-      itof r8.x, l(1)
-      ge r8.x, r8.x, r7.z
-      and r7.w, r7.w, r8.x
-      if_nz r7.w
-
-#line 231
-        sample_indexable(texture2d)(float,float,float,float) r7.y, r7.yzyy, t12.yxzw, s6  // r7.y <- depth
-
-#line 234
-        mov r7.y, -r7.y
-        add r7.x, r7.y, r7.x
-        lt r7.x, cb4[4].z, r7.x
-        if_nz r7.x
-
-#line 236
-          mov r6.z, l(0)
-
-#line 237
-        endif 
-
-#line 239
+    if_z r6.w
+      mul r8.xyzw, r6.yyyy, cb8[5].xyzw
+      mad r8.xyzw, r6.xxxx, cb8[4].xyzw, r8.xyzw
+      mad r8.xyzw, r6.zzzz, cb8[6].xyzw, r8.xyzw
+      add r8.xyzw, r8.xyzw, cb8[7].xyzw
+      div r7.yzw, r8.xxyz, r8.wwww
+      mad r7.yz, r7.yyzy, l(0.000000, 0.500000, -0.500000, 0.000000), l(0.000000, 0.500000, 0.500000, 0.000000)
+      ge r6.w, r7.w, l(0.000000)
+      ge r8.x, l(1.000000), r7.w
+      and r6.w, r6.w, r8.x
+      ge r8.xy, r7.yzyy, l(0.000000, 0.000000, 0.000000, 0.000000)
+      and r6.w, r6.w, r8.x
+      ge r8.xz, l(1.000000, 0.000000, 1.000000, 0.000000), r7.yyzy
+      and r6.w, r6.w, r8.x
+      and r6.w, r8.y, r6.w
+      and r6.w, r8.z, r6.w
+      if_nz r6.w
+        sample_indexable(texture2d)(float,float,float,float) r7.y, r7.yzyy, t11.yxzw, s6
+        add r7.y, -r7.y, r7.w
+        lt r7.y, cb4[4].z, r7.y
+        movc r7.x, r7.y, l(0), r7.x
       endif 
-
-#line 240
+    else 
+      mov r6.w, l(-1)
     endif 
-
-#line 241
+    if_z r6.w
+      mul r8.xyzw, r6.yyyy, cb8[9].xyzw
+      mad r8.xyzw, r6.xxxx, cb8[8].xyzw, r8.xyzw
+      mad r8.xyzw, r6.zzzz, cb8[10].xyzw, r8.xyzw
+      add r8.xyzw, r8.xyzw, cb8[11].xyzw
+      div r7.yzw, r8.xxyz, r8.wwww
+      mad r7.yz, r7.yyzy, l(0.000000, 0.500000, -0.500000, 0.000000), l(0.000000, 0.500000, 0.500000, 0.000000)
+      ge r6.w, r7.w, l(0.000000)
+      ge r8.x, l(1.000000), r7.w
+      and r6.w, r6.w, r8.x
+      ge r8.xy, r7.yzyy, l(0.000000, 0.000000, 0.000000, 0.000000)
+      and r6.w, r6.w, r8.x
+      ge r8.xz, l(1.000000, 0.000000, 1.000000, 0.000000), r7.yyzy
+      and r6.w, r6.w, r8.x
+      and r6.w, r8.y, r6.w
+      and r6.w, r8.z, r6.w
+      if_nz r6.w
+        sample_indexable(texture2d)(float,float,float,float) r6.w, r7.yzyy, t12.yzwx, s6
+        add r6.w, -r6.w, r7.w
+        lt r6.w, cb4[4].z, r6.w
+        movc r7.x, r6.w, l(0), r7.x
+      endif 
+    endif 
+  else 
+    mov r7.x, l(-1)
   endif 
-
-#line 247
-  mul r6.w, r0.z, r6.w  // r6.w <- optical_depth
-
-#line 252
-  mov r6.w, -r6.w
-  mul r6.w, r6.w, l(1.442695)
-  exp r6.w, r6.w
-  mov r6.w, -r6.w
-  add r6.w, r6.w, l(1.000000)  // r6.w <- step_alpha
-
-#line 255
-  movc r6.z, r6.z, l(1.250000), l(0.500000)  // r6.z <- light_factor
-
-#line 257
-  mul r7.x, r3.y, r6.w
-  mov r7.y, l(-1.000000)
-  add r7.y, r7.y, l(1.500000)
-  mul r7.y, r0.x, r7.y
-  add r7.y, r7.y, l(1.000000)
-  mul r7.x, r7.y, r7.x
-  mul r7.x, r6.z, r7.x
-  add r7.x, r3.x, r7.x  // r7.x <- scattering
-
-#line 259
-  mul r6.z, r6.z, r6.w
-  mov r6.z, -r6.z
-  add r6.z, r6.z, l(1.000000)
-  mul r6.z, r3.y, r6.z  // r6.z <- transmittance
-
-#line 262
-  ge r6.w, l(0.010000), r6.z
+  mul r5.w, r1.x, r5.w
+  mul r5.w, r5.w, l(-1.442695)
+  exp r5.w, r5.w
+  add r5.w, -r5.w, l(1.000000)
+  movc r6.w, r7.x, l(1.250000), l(0.500000)
+  mul r7.x, r5.w, r5.x
+  mul r7.x, r2.x, r7.x
+  mad r7.x, r7.x, r6.w, r5.y
+  mad r5.w, -r5.w, r6.w, l(1.000000)
+  mul r5.w, r5.w, r5.x
+  ge r6.w, l(0.010000), r5.w
   if_nz r6.w
-
-#line 263
-    mov r3.y, r6.z  // r3.y <- transmittance
-    mov r3.x, r7.x  // r3.x <- scattering
+    mov r5.x, r5.w
+    mov r5.y, r7.x
     break 
-  endif   // r6.z <- transmittance; r7.x <- scattering
-
-#line 267
-  add r5.xyz, r4.yxzy, r5.xyzx
-
-#line 268
-  add r6.x, r0.z, r6.x
-  mov r3.y, r6.z  // r3.y <- transmittance
-  mov r3.x, r7.x  // r3.x <- scattering
-
-#line 177
-  iadd r6.y, r6.y, l(1)
-
-#line 270
+  endif 
+  mad r4.xyz, r0.xyzx, r1.xxxx, r6.xyzx
+  add r4.w, r1.x, r4.w
+  mov r5.x, r5.w
+  mov r5.y, r7.x
+  iadd r5.z, r5.z, l(1)
 endloop 
-
-#line 274
-itof r3.z, l(0)  // r3.z <- color.z
-mov r3.x, r3.x  // r3.x <- color.x
-mov r3.y, r3.y  // r3.y <- color.y
-mov r3.w, r3.w  // r3.w <- color.w
-
-#line 275
-mov o0.xyzw, r3.xyzw  // o0.x <- <main return value>.x; o0.y <- <main return value>.y; o0.z <- <main return value>.z; o0.w <- <main return value>.w
+mov o0.xy, r5.yxyy
+mov o0.z, l(0)
+mov o0.w, r0.w
 ret 
-// Approximately 389 instruction slots used
+// Approximately 236 instruction slots used
